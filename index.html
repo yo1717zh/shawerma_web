@@ -59,8 +59,10 @@
     .summary-card { padding:18px; }
     .summary-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
     .badge { display:inline-flex; align-items:center; gap:8px; border-radius:999px; background:#ecfeff; color:#155e75; padding:8px 12px; font-size:13px; font-weight:800; }
-    .qr-frame { background:#fff; border-radius:28px; border:1px solid #e8eef5; padding:16px; min-height:360px; display:grid; place-items:center; }
-    #qrcode canvas { width:min(100%,320px); height:auto; display:block; }
+    .qr-frame { background:#fff; border-radius:28px; border:1px solid #e8eef5; padding:24px 16px; min-height:360px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; }
+    #qrcode canvas, #qrcode img { width:min(100%,280px); height:auto; display:block; margin:0 auto; }
+    .big-weight { font-size:clamp(44px,9vw,64px); font-weight:900; line-height:1; letter-spacing:-.03em; color:var(--text); text-align:center; }
+    .big-weight:empty { display:none; }
     .result-block { margin-top:16px; padding:16px; background:#f8fafc; border:1px solid #e5edf4; border-radius:20px; }
     .status { min-height:24px; margin-top:12px; font-weight:700; font-size:14px; }
     .status.error { color:var(--danger); }
@@ -153,7 +155,10 @@
               <div class="muted" style="margin-top:8px;">QR-рядок і повідомлення формуються після проходження всіх кроків.</div>
             </div>
           </div>
-          <div class="qr-frame"><div id="qrcode"></div></div>
+          <div class="qr-frame">
+            <div id="qrcode"></div>
+            <div id="bigWeight" class="big-weight"></div>
+          </div>
           <div class="result-block">
             <div class="muted">QR зі значенням</div>
             <div id="qrValue" style="margin-top:6px;font-weight:800;word-break:break-word;"></div>
@@ -175,7 +180,7 @@
 
       function renderQr(text, target) {
         const url = 'https://barcode.tec-it.com/barcode.ashx?data=' + encodeURIComponent(text) + '&code=QRCode&multiplebarcodes=false&translate-esc=false&unit=Fit&dpi=96';
-        target.innerHTML = '<img alt="QR" src="' + url + '" style="width:min(320px,100%);height:auto;display:block;">';
+        target.innerHTML = '<img alt="QR" src="' + url + '">';
       }
 
       const state = { step:1, selected:null, date:null, spools:null, shift:'B', qr:'', msg:'' };
@@ -192,6 +197,7 @@
       const qrValue = document.getElementById('qrValue');
       const msgValue = document.getElementById('msgValue');
       const qrTarget = document.getElementById('qrcode');
+      const bigWeightEl = document.getElementById('bigWeight');
       const toStep2 = document.getElementById('toStep2');
 
       function normalizeProducts(rows) {
@@ -330,6 +336,7 @@
         const dateRu = formatDisplayDate(prodDate.value);
         const shiftCode = shiftSelect.value === 'A' ? 'Smena_A' : 'Smena_B';
         const totalWeight = state.selected.pcsweight ? count * state.selected.pcsweight : null;
+        const weightLabel = totalWeight ? fmtKg(totalWeight) : `${count} втулок`;
         const qr = `${state.selected.raw}|C14|${dateRu}|${shiftCode}`;
         let msg = `${state.selected.article}(${state.selected.raw}) / ${state.selected.description}\n\n`;
         msg += totalWeight ? `${new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 }).format(totalWeight)} кг.` : `Втулок: ${count}.`;
@@ -337,12 +344,14 @@
         state.msg = msg;
         qrValue.textContent = qr;
         msgValue.textContent = msg;
+        bigWeightEl.textContent = weightLabel;
         renderQr(qr, qrTarget);
         statusEl.textContent = 'Готово';
         statusEl.className = 'status ok';
       }
       function resetAll() {
-        state.selected = null; state.qr=''; state.msg=''; articleInput.value=''; spoolsInput.value=''; shiftSelect.value='B'; qrTarget.innerHTML=''; qrValue.textContent=''; msgValue.textContent='';
+        state.selected = null; state.qr=''; state.msg=''; articleInput.value=''; spoolsInput.value=''; shiftSelect.value='B';
+        qrTarget.innerHTML=''; bigWeightEl.textContent=''; qrValue.textContent=''; msgValue.textContent='';
         articleMeta.innerHTML = `<div class="muted">Введіть артикул або оберіть зі списку. (${PRODUCTS.length} поз.)</div>`;
         toStep2.disabled = true; renderDateMeta(); renderSpoolMeta(); renderShiftMeta(); switchStep(1);
       }
